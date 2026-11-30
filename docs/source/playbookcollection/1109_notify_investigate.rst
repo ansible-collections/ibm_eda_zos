@@ -18,10 +18,10 @@ Synopsis
 
 Send an HTML email that reports the outcome of the **EDA - Alert 1109 Response Workflow**.
 
-The workflow runs this playbook from three nodes, one for each outcome:
+The workflow invokes this playbook from one of three nodes, depending on the outcome:
 
-* **Approved**: the email reports what was done (end session and revoke) and, if a step did not
-  succeed, the manual commands to run on z/OS.
+* **Approved**: the email reports whether the session was ended and access was revoked. If a step
+  did not succeed, the email includes the manual commands to run on z/OS.
 * **Denied**: the email states that the administrator denied the request and that no action was
   taken. An expired approval takes the same path and is reported as denied.
 * **Investigation failed**: the email states that the Investigate job did not finish, that no
@@ -36,8 +36,8 @@ Variables
 From the workflow
 ~~~~~~~~~~~~~~~~~~
 
-These variables are published by the earlier jobs of the workflow. A missing value is reported as
-``Not run`` or ``UNKNOWN``.
+These variables are published by earlier jobs in the workflow. Missing values appear as
+``Not run`` or ``UNKNOWN``, depending on the variable.
 
 target_user, hostname, alert_code, alert_command
   The alert context from :ref:`1109_investigate`.
@@ -93,43 +93,43 @@ The playbook runs in four phases.
 Phase 1: Decide the path
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The path comes from ``admin_decision`` (``approved`` or ``denied``). If it is not set, which is the
-case on the deny path, a published end-session or revoke status means ``approved``. Otherwise the
-decision is ``denied``.
+The playbook uses ``admin_decision`` when it is set to ``approved`` or ``denied``. If it is not set,
+a published end-session or revoke status indicates that the request was approved. If neither status
+is published, the request was denied.
 
 Phase 2: Compute the overall status
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The overall status is one of the following:
 
-* ``SUCCESS``: approved, the end-session status is ``Success`` or ``No active session``, and the
-  revoke status is ``Success``.
-* ``PARTIAL``: approved, and one of the two steps did not succeed.
-* ``FAILED``: approved, and neither step succeeded.
-* ``DENIED``: not approved, and the Investigate job finished.
-* ``INVESTIGATION_FAILED``: not approved, and the Investigate job did not finish.
+* ``SUCCESS``: The request was approved, the end-session status is ``Success`` or ``No active
+  session``, and the revoke status is ``Success``.
+* ``PARTIAL``: The request was approved, but one of the two steps did not succeed.
+* ``FAILED``: The request was approved, but neither step succeeded.
+* ``DENIED``: The request was denied, and the Investigate job finished.
+* ``INVESTIGATION_FAILED``: The request was not approved, and the Investigate job did not finish.
 
-An approval always wins, even when the Investigate job did not reach its last task.
+An approved decision takes precedence, even if the Investigate job did not complete.
 
 Phase 3: Send the email
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 The playbook renders ``templates/racf_1109_alert.html.j2`` and sends it with
-``community.general.mail``. The subject depends on the status:
+``community.general.mail``. The email subject line depends on the status:
 
 * ``[INFO]`` for ``SUCCESS``.
 * ``[NOTIFICATION]`` for ``DENIED``.
 * ``[ACTION REQUIRED]`` for ``PARTIAL``, ``FAILED`` and ``INVESTIGATION_FAILED``.
 
 If the template cannot be rendered, a short fallback body is sent. If no recipients are set, the
-email is reported as ``Skipped (no recipients)``. An SMTP error is reported as ``Failed``.
+email is reported as ``Skipped (no recipients)``. The playbook reports an SMTP error as ``Failed``.
 
 Phase 4: Publish the outcome and flag the run
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The playbook publishes the outcome with ``set_stats``. The job then fails when the overall status is
-``PARTIAL``, ``FAILED`` or ``INVESTIGATION_FAILED``, or when the email failed. The workflow run then
-shows red. Each Notify node ends its path, so nothing downstream is blocked.
+``PARTIAL``, ``FAILED`` or ``INVESTIGATION_FAILED``, or when the email failed. AAP marks the workflow
+run as failed. Each Notify node ends its path, so it does not block downstream jobs.
 
 
 Output
@@ -143,7 +143,7 @@ The playbook produces the following outputs:
 
   * **quarantine_action**: the overall status.
   * **email_status**: ``Sent``, ``Skipped (no recipients)`` or ``Failed``.
-  * **email_recipients**: the recipients, as text.
+  * **email_recipients**: the recipient list, represented as text.
   * **target_user**, **alert_code**: the alert context.
 
 
@@ -154,13 +154,14 @@ Prerequisites
   must be present in the playbook's ``templates/`` directory.
 * The SMTP server must be reachable from the AAP controller.
 * The configured email recipients must be valid mailboxes.
-* Use one job template for all three Notify nodes in the workflow, and link them as follows:
+* Use one job template for all three Notify nodes. Configure the connections as follows:
 
-  * From Revoke, with **Run always**, so that the report is sent even if an earlier job failed.
+  * Connect Revoke to Notify with **Run always** so that the report is sent even if an earlier job
+    failed.
     Missing results then show as ``Not run``.
-  * From Approval, with **Run on fail**, to report a denied or expired request.
-  * From Investigate, with **Run on fail**, to report that the investigation did not finish. This
-    is reported as ``INVESTIGATION_FAILED``.
+  * Connect Approval to Notify with **Run on fail** to report a denied or expired request.
+  * Connect Investigate to Notify with **Run on fail** to report that the investigation did not
+    finish. The status is reported as ``INVESTIGATION_FAILED``.
 * The ``community.general`` collection must be installed in the execution environment.
 
 
@@ -187,7 +188,7 @@ Template structure
 The template renders the following sections in order:
 
 1. **Alert summary box** (``.alert-box``) — Displays the alert code, user ID, and hostname.
-2. **What Happened box** (``.warning-box``) — Displays the triggering command and a short
+2. **What happened box** (``.warning-box``) — Displays the triggering command and a short
    explanation of the alert.
 3. **Decision section** — Depends on the path:
 
@@ -195,7 +196,7 @@ The template renders the following sections in order:
      finish and that no action was taken.
    * **Denied**: an ``.info-box`` that states that the administrator denied the request and that
      no action was taken.
-   * **Approved**: a box with the overall result, and a table with the end session, revoke, and
+   * **Approved**: a box with the overall result and a table with the end-session, revoke, and
      verification results. The box is an ``.info-box`` for ``SUCCESS`` and an ``.alert-box``
      otherwise.
 

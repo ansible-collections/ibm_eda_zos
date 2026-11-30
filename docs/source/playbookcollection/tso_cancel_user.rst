@@ -16,14 +16,12 @@ tso_cancel_user -- End the active TSO session of a user
 Synopsis
 --------
 
-End the active TSO session of a user with the z/OS operator command ``C U=userid``.
+After an administrator approves the request, this playbook runs in the
+**EDA - Alert 1109 Response Workflow** and ends the user's active TSO session by issuing
+``C U=userid``. ``ALTUSER REVOKE`` does not end an active session.
 
-This playbook runs in the **EDA - Alert 1109 Response Workflow** after an administrator approves
-the request. ``ALTUSER REVOKE`` does not end an active session, so this playbook ends the TSO
-session of the user with ``C U=userid``.
-
-A command error does not fail the playbook. It publishes a status, and the Notify job decides what
-a non-success status means.
+The playbook does not fail when the operator command returns an error. Instead, it publishes the
+command status, and the Notify job interprets non-success statuses.
 
 
 Variables
@@ -66,20 +64,21 @@ The playbook has two plays.
 Play 1: Record the approval
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The first play runs on localhost and publishes ``admin_decision: approved``, so that Notify reports
+The first play runs on localhost and publishes ``admin_decision: approved``, so Notify reports
 the approval even if the second play fails.
 
 Play 2: End the session
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 1. **Validate the user ID.** The playbook asserts that ``target_user`` is a valid RACF user ID
-   (1 to 8 characters from ``A-Z``, ``0-9``, ``#``, ``$`` and ``@``) and is not ``NONE`` or
+   (1 to 8 characters from ``A-Z``, ``0-9``, ``#``, ``$``, and ``@``) and is not ``NONE`` or
    ``UNKNOWN``, because the value goes into an operator command.
-2. **Verify connectivity.** The playbook waits for the z/OS host. If the host cannot be reached,
-   the command is not attempted and the status is ``Unreachable``.
+2. **Verify connectivity.** The playbook waits for the z/OS host. If the host is unreachable, the
+   playbook does not attempt the command and reports the status as ``Unreachable``.
 3. **Issue the command.** The playbook runs ``C U=userid`` with
-   ``ibm.ibm_zos_core.zos_operator``. ``ignore_errors`` and ``ignore_unreachable`` keep the host
-   in the play, so that the result can be reported.
+   ``ibm.ibm_zos_core.zos_operator``. The ``ignore_errors`` and ``ignore_unreachable`` options let
+   the playbook continue so it can report the result when the command fails or the host becomes
+   unreachable.
 4. **Classify the result.** The status is derived from the console text, as described in
    `Output`_.
 5. **Publish the result.** The status and the detail are published with ``set_stats`` and also set
@@ -94,18 +93,18 @@ The playbook publishes the following workflow artifacts with ``set_stats``:
 * **admin_decision**: ``approved``.
 * **tso_cancel_status**: one of the following:
 
-  * ``Success``: the console returned a response.
-  * ``Success (unconfirmed)``: the module succeeded but returned no response text, so the end of
-    the session is not confirmed. Check on z/OS.
+  * ``Success``: the console returned response text that did not indicate rejection.
+  * ``Success (unconfirmed)``: the module succeeded but returned no response text, so the playbook
+    could not confirm that the session ended. Verify the session status on z/OS.
   * ``No active session``: the console text shows that the user is not logged on.
   * ``Rejected``: the console rejected the command.
   * ``Failed``: the module failed.
   * ``Unreachable``: the z/OS host could not be reached.
 
-* **tso_cancel_detail**: a short text from the module or the console.
+* **tso_cancel_detail**: a short message from the module or console.
 
-The :ref:`1109_notify_investigate` playbook treats ``Success`` and ``No active session`` as OK.
-For any other status it shows the manual command ``C U=userid`` in the email.
+The :ref:`1109_notify_investigate` playbook treats ``Success`` and ``No active session`` as
+successful. For any other status, it shows the manual command ``C U=userid`` in the email.
 
 
 Prerequisites
@@ -115,17 +114,18 @@ Prerequisites
 * The z/OS user must be permitted to issue the ``C U=`` operator command.
 * The ``ibm.ibm_zos_core`` collection version 2.1.0 or later must be installed in the execution
   environment.
-* The playbook runs on every host in ``target_hosts``. Make sure that the job template selects only
-  the z/OS system that you intend to change.
+* The playbook runs on every host in ``target_hosts``. Configure the job template to select only
+  the z/OS system you intend to change.
 
 
 Notes
 -----
 
 * The playbook sets ``gather_facts: false`` because no Ansible facts are required.
-* A user with no active session is not an error. It is reported as ``No active session``.
-* The statuses are derived from the console text, so a different console message can change how a
-  result is classified.
+* If the user has no active session, the playbook reports ``No active session`` rather than an
+  error.
+* The playbook derives statuses from the console text. Changes to console message text can affect
+  how it classifies a result.
 * All output is written to the AAP job log. Restrict access to job logs as required by your
   security policy.
 
