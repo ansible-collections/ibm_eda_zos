@@ -15,20 +15,20 @@
 Synopsis
 --------
 
-This rulebook monitors zSecure alert C2P1109I that is delivered by Kafka. The alert means that a
-user exercised SPECIAL authority that is no longer in their RACF profile.
+This rulebook monitors Kafka for zSecure alert C2P1109I. The alert indicates that a user exercised
+SPECIAL authority that is not present in the user's RACF profile.
 
 When the alert is received, the rulebook starts the AAP workflow template
 **EDA - Alert 1109 Response Workflow**. The workflow investigates the user, asks an administrator
-to approve or deny containment, and reports the outcome by email:
+to approve or deny the response, and reports the outcome by email:
 
-1. :ref:`1109_investigate` reads the RACF profile and the recent command history of the user and
+1. :ref:`1109_investigate` reads the user's RACF profile and recent command history and
    emails an approval request.
 2. An administrator chooses **Approve** or **Deny** in AAP.
 3. On approval, :ref:`tso_cancel_user` ends the TSO session and :ref:`racf_revoke` revokes the
-   user.
-4. :ref:`1109_notify_investigate` emails the outcome. On **Deny** or an expired approval, only
-   this job runs, and no action is taken against the user.
+   user's access.
+4. :ref:`1109_notify_investigate` emails the outcome. On **Deny** or an expired approval, only the
+   Notify job runs, and no action is taken against the user.
 
 
 Rulebook
@@ -120,9 +120,9 @@ Filters
 
 **ibm.ibm_eda_zos.security_alerts**
 
-Filter plugin that parses the zSecure alert message from Kafka and adds structured fields, such as
+This filter plugin parses the zSecure alert message from Kafka and adds structured fields, such as
 ``alert_code``, ``hostname`` and ``target_user``, to ``event.body``. Without this filter, the rule
-condition does not match because the fields it references do not exist in the raw Kafka payload.
+condition does not match because the raw Kafka payload does not include the fields it references.
 
 **event_source**
    Specifies the source type of the event stream.
@@ -155,8 +155,8 @@ The event is stored under the name ``c2p1109i``.
 Action
 ^^^^^^
 
-Launches the AAP workflow template **EDA - Alert 1109 Response Workflow** in the Default
-organization. The matched event is available to all jobs of the workflow through
+The rulebook launches the AAP workflow template **EDA - Alert 1109 Response Workflow** in the
+Default organization. The matched event is available to all jobs in the workflow through
 ``ansible_eda.events.c2p1109i``. The jobs of the workflow are documented on the playbook pages
 listed in `See also`_.
 
@@ -167,11 +167,10 @@ Event structure
 Event c2p1109i (zSecure alert C2P1109I)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The Kafka message carries the alert text in ``body.message`` and the system details in
-``body.metadata``. The ``ibm.ibm_eda_zos.security_alerts`` filter adds the fields that the rule
-and the workflow use. The following example shows the fields that the filter adds for a C2P1109I
-alert. The values are examples only. Fields that the filter does not set for this alert, such as
-``dataset``, ``resource`` and ``smf``, are not shown.
+The Kafka message contains the alert text in ``body.message`` and system details in
+``body.metadata``. The filter adds the fields used by the rule and workflow. The following example
+shows fields that the filter adds for C2P1109I; the values are examples. Fields that the filter
+does not set for this alert, such as ``dataset``, ``resource`` and ``smf``, are omitted.
 
 .. code-block:: json
 
@@ -192,8 +191,8 @@ Event c2p1109i body fields
 * **alert_code**: the zSecure alert code (``C2P1109I``).
 * **alert_message**: the alert message text. It includes the SPECIAL command that the user issued.
   The workflow shows it as the triggering command.
-* **hostname**: the z/OS system on which the alert was raised, as the first value of the
-  ``metadata`` field of the Kafka message.
+* **hostname**: the first value in the Kafka message's ``metadata`` field, which identifies the
+  z/OS system on which the alert was raised.
 * **target_user**: the RACF user ID that issued the command.
 * **authority_type**: the authority that was used (``SPECIAL``).
 * **user_category**: the category of the user (``non-SPECIAL``).
@@ -205,8 +204,7 @@ use ``authority_type`` and ``user_category``.
 Variables
 ---------
 
-When you activate the rulebook in Ansible Automation Platform, the following variables must be
-defined:
+Define the following variables when you activate the rulebook in Ansible Automation Platform:
 
 .. code-block:: yaml
 
@@ -239,20 +237,20 @@ Notes
 * Before you activate the rulebook, ensure that the workflow template
   **EDA - Alert 1109 Response Workflow** exists in the Default organization and is accessible in
   AAP.
-* The workflow must be created in AAP. It consists of the Investigate job, an approval node, the
-  End Session job, the Revoke Access job, and the Notify job, which runs in three nodes. The
-  playbooks do not create it.
-* The job templates of the workflow run ``C U=userid`` and ``ALTUSER userid REVOKE`` on the hosts
-  that the inventory and the job template limit select. Make sure that they select only the z/OS
-  system that you intend to change.
+* The workflow must be created in AAP; the playbooks do not create it. It consists of the
+  Investigate job, an approval node, the End Session job, the Revoke Access job, and three Notify
+  nodes.
+* The workflow's job templates run ``C U=userid`` and ``ALTUSER userid REVOKE`` on the selected
+  z/OS hosts. Configure the inventory and job-template limit to select only the z/OS system you
+  intend to change.
 
 
 Workflow setup
 --------------
 
-The rulebook starts the workflow template **EDA - Alert 1109 Response Workflow** in the Default
-organization. Create the workflow in AAP with the following nodes. The Notify job template is used
-by three nodes, one for each outcome. Define its variables once.
+Create the **EDA - Alert 1109 Response Workflow** in the Default organization in AAP. The rulebook
+starts this workflow. Configure the nodes as follows. Use the same Notify job template for all
+three Notify nodes, and define its variables once.
 
 .. list-table::
    :header-rows: 1
@@ -291,8 +289,8 @@ by three nodes, one for each outcome. Define its variables once.
      - :ref:`1109_notify_investigate`
      - After Investigate fails.
 
-The approval node timeout is set to 120 minutes and can be customised. If the timeout expires, the
-denied path runs, the same as when an administrator denies the request.
+The approval node timeout is 120 minutes and can be customized. If it expires, the workflow follows
+the denied path.
 
 Link the nodes as follows:
 
@@ -342,6 +340,6 @@ Troubleshooting
 See also
 --------
 
-- Workflow jobs, see :ref:`1109_investigate`, :ref:`tso_cancel_user`, :ref:`racf_revoke`, and
+- For the workflow jobs, see :ref:`1109_investigate`, :ref:`tso_cancel_user`, :ref:`racf_revoke`, and
   :ref:`1109_notify_investigate`.
 - `Ansible Automation Platform - Getting started as an automation developer <https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/get_started-assembly_gs_auto_dev>`_.
