@@ -2,7 +2,7 @@
 .. © Copyright IBM Corporation 2026                                          .
 .. ...........................................................................
 
-.. _send_alert_message:
+.. _send_slack_message:
 
 
 send_slack_message -- Send Slack notification to security administrators
