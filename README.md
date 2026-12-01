@@ -126,6 +126,8 @@ The collection includes rulebooks for monitoring IBM Z security events:
   (C2P1107I, C2P1108I).
 - **`1111_invalid_password_limit_exceeded.yml`** - Detects password threshold
   breaches with event correlation (C2P1111I, ICH408I).
+- **`1109_special_authority.yml`** - Detects SPECIAL authority used by a
+  non-SPECIAL RACF user (C2P1109I) and starts an approval workflow.
 - **`1212_access_read_data_set.yml`** - Monitors zSecure alerts from Kafka for
   access >= READ on a sensitive dataset.
 - **`1213_access_update_data_set.yml`** - Monitors zSecure alerts from Kafka for
@@ -141,6 +143,12 @@ Response playbooks that can be triggered by rulebooks:
   notifications for group authority changes.
 - **`gather_password_policy_information.yml`** - Retrieves RACF policy, user
   details, and sends comprehensive alerts for password breaches.
+- **`1109_investigate.yml`** - Investigates a C2P1109I alert by gathering the
+  RACF profile and command history, then requests administrator approval.
+- **`tso_cancel_user.yml`** - Ends a user's active TSO session after approval.
+- **`racf_revoke.yml`** - Revokes a RACF user and verifies the resulting profile.
+- **`1109_notify_investigate.yml`** - Sends the approved, denied, or failed
+  C2P1109I workflow outcome by email.
 - **`quarantine_user.yml`** - Quarantine a RACF user by applying CONTAIN
   attribute.
 - **`remove_uid_access.yml`** - Remove OMVS UID(0) access from a RACF user.
@@ -165,6 +173,8 @@ HTML email templates for security notifications:
   template.
 - **`racf_1103_alert.html.j2`** - Remove OMVS UID(0) access alert template.
 - **`racf_1107_1108_alert.j2`** - Group authority change alert template.
+- **`racf_1109_approval_request.html.j2`** - C2P1109I approval request template.
+- **`racf_1109_alert.html.j2`** - C2P1109I workflow outcome alert template.
 - **`racf_1111_alert.html.j2`** - Password threshold breach alert template.
 - **`racf_alert_base.html.j2`** - Base HTML structure with CSS styling.
 - **`racf_email_alert.html.j2`** - Email alert template.
