@@ -2,7 +2,7 @@
 .. © Copyright IBM Corporation 2026                                          .
 .. ...........................................................................
 
-.. _send_alert_email_1607:
+.. _send_1607_alert_email:
 
 
 send_1607_alert_email -- Send HTML email notification for SMF Record Flood alert

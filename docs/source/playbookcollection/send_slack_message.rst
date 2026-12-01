@@ -146,5 +146,5 @@ Notes
 See also
 --------
 
-* The EDA rulebooks that launch this playbook (e.g., :ref:`1212_access_read_data_set`, :ref:`1213_access_read_data_set`).
+* The EDA rulebooks that launch this playbook (e.g., :ref:`1212_access_read_data_set`, :ref:`1213_access_update_data_set`).
 * To send the notification, see the `community.general.slack <https://docs.ansible.com/ansible/latest/collections/community/general/slack_module.html>`_ module.
