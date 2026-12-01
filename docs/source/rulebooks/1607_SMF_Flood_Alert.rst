@@ -368,5 +368,5 @@ Events not matching
 See also
 --------
 
-- Playbook suggestions, see :ref:`1607_diagnostic`, and :ref:`send_alert_email_1607`.
+- Playbook suggestions, see :ref:`1607_diagnostic`, and :ref:`send_1607_alert_email`.
 - `Ansible Automation Platform - Getting started as an automation developer <https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/get_started-assembly_gs_auto_dev>`_.

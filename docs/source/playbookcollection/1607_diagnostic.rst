@@ -133,7 +133,7 @@ The playbook produces three workflow-level outputs by using ``set_stats``:
 * **d_smf_output**: The formatted output of the ``D SMF`` operator command, including the
   ``==== D SMF ====`` header, or a fallback message if the command could not be executed.
 
-The :ref:`send_alert_email_1607` playbook uses all three values to populate the HTML notification
+The :ref:`send_1607_alert_email` playbook uses all three values to populate the HTML notification
 email.
 
 
@@ -172,5 +172,5 @@ See also
 --------
 
 * The :ref:`1607_SMF_Flood_Alert` rulebook that triggers this playbook as part of the response workflow.
-* The :ref:`send_alert_email_1607` playbook that consumes ``smf_record_type``, ``smf_flood_time``, and ``d_smf_output`` to send the notification.
+* The :ref:`send_1607_alert_email` playbook that consumes ``smf_record_type``, ``smf_flood_time``, and ``d_smf_output`` to send the notification.
 * To issue operator commands on z/OS, see the `ibm.ibm_zos_core.zos_operator <https://ibm.github.io/z_ansible_collections_doc/ibm_zos_core/docs/source/modules/zos_operator.html>`_ module.
