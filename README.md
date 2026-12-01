@@ -64,7 +64,7 @@ kafka_topic: "zsecure-alerts"
 kafka_host: "kafka.example.com"
 kafka_port: 9093
 security_protocol: "SSL"
-ssl_cafile: "/path/to/ca-cert.pem"
+cafile: "/path/to/ca-cert.pem"
 
 # Email Configuration for Job Templates
 security_alert_recipients:
@@ -73,6 +73,9 @@ security_alert_recipients:
 security_alert_sender: "eda-alerts@example.com"
 smtp_server: "smtp.example.com"
 smtp_server_port: 587
+
+# Slack Configuration for Job Templates
+slack_webhook: "https://hooks.slack.com/services/EXAMPLE/WEBHOOK/URL"
 
 # z/OS Environment Variables for Host information
 system_environment:
@@ -127,7 +130,7 @@ The collection includes rulebooks for monitoring IBM Z security events:
   access >= READ on a sensitive dataset.
 - **`1213_access_update_data_set.yml`** - Monitors zSecure alerts from Kafka for
   access >= UPDATE on a sensitive dataset.
-- **`1607_SMF_Flood_alert`** - Monitors zSecure alerts from Kafka for SMF Record
+- **`1607_SMF_Flood_Alert.yml`** - Monitors zSecure alerts from Kafka for SMF Record
   Flood alert.
 
 ### Response Playbooks
@@ -148,11 +151,11 @@ Response playbooks that can be triggered by rulebooks:
 - **`unquarantine_user.yml`** - Remove CONTAIN attribute and resume user access.
 - **`1607_diagnostic.yml`** - Capture SMF flood diagnostics for zSecure alert
   C2P1607I.
-- **`send_alert_email_1607.yml`** - Send HTML email notification for SMF Record
+- **`send_1607_alert_email.yml`** - Send HTML email notification for SMF Record
   Flood alert.
 - **`send_slack_message.yml`** - Send Slack notification to security
   administrators.
-- **`uaudit_useryml`** - Set the UAUDIT attribute for a RACF user.
+- **`uaudit_user.yml`** - Set the UAUDIT attribute for a RACF user.
 
 ### Email Templates
 
@@ -161,7 +164,7 @@ HTML email templates for security notifications:
 - **`racf_1101_alert.html.j2`** - RACF authentication for batch jobs alert
   template.
 - **`racf_1103_alert.html.j2`** - Remove OMVS UID(0) access alert template.
-- **`racf_1107_1108_alert.html.j2`** - Group authority change alert template.
+- **`racf_1107_1108_alert.j2`** - Group authority change alert template.
 - **`racf_1111_alert.html.j2`** - Password threshold breach alert template.
 - **`racf_alert_base.html.j2`** - Base HTML structure with CSS styling.
 - **`racf_email_alert.html.j2`** - Email alert template.
