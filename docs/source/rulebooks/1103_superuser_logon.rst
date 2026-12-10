@@ -12,7 +12,6 @@
    :depth: 1
 
 
-
 Synopsis
 --------
 
