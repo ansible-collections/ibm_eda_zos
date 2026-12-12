@@ -75,7 +75,7 @@
 
         - name: Display tso output for the RACF command
           ansible.builtin.debug:
-            msg: "{{ tso_output.output[0].content }}"
+            msg: "{{ tso_output.output[0].stdout_lines }}"
 
         # Submit command to set the user's UID to NONE
         - name: Issue command to set UID to NONE
@@ -94,7 +94,7 @@
 
         - name: Display tso output for the RACF command after change
           ansible.builtin.debug:
-            msg: "{{ tso_output_after.output[0].content }}"
+            msg: "{{ tso_output_after.output[0].stdout_lines }}"
 
         - name: Set command message for email notice
           ansible.builtin.set_stats:
