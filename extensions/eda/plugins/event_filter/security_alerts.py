@@ -20,6 +20,7 @@ information, and other security-relevant data.
 """
 
 from __future__ import annotations
+
 import logging
 import re
 from typing import Any
