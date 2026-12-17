@@ -73,10 +73,10 @@
       register: listuser_output
       ignore_errors: true
 
-    # Build LISTUSER output content string (only if successful)
-    - name: Build LISTUSER output content string
+    # Build LISTUSER output stdout_lines string (only if successful)
+    - name: Build LISTUSER output stdout_lines string
       ansible.builtin.set_fact:
-        lu_joined: "{{ listuser_output.output[0].content | join('\n') }}"
+        lu_joined: "{{ listuser_output.output[0].stdout_lines | join('\n') }}"
       when: listuser_output is succeeded and listuser_output.output is defined
 
     # Set default values if LISTUSER failed

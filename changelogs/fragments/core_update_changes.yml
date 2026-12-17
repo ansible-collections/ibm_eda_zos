@@ -1,0 +1,4 @@
+bugfixes:
+  - Updated the rulebooks for alerts 1101, 1103, 1107/1108, 1111, 1212, 1213 and 1607 to pass the Kafka CA certificate with the ``cafile`` option instead of ``ssl_cafile``.
+  - Updated the *1607_diagnostic*, *gather_listuser_information*, *gather_password_policy_information* and *remove_uid_access* playbooks to read module output from ``stdout_lines`` instead of ``content``, to match the ibm.ibm_zos_core 2.1.0 output attributes.
+  - Renamed the 1107/1108 alert email template from *racf_1107_1108_alert.j2* to *racf_1107_1108_alert.html.j2*.
