@@ -88,8 +88,8 @@
               ansible.builtin.set_stats:
                 data:
                   set_command_message: >-
-                    Event-Driven Ansible could not connect to z/OS host;
-                    the ALTUSER {{ tso_user }} UAUDIT command was not run.
+                    Event-Driven Ansible could not connect to z/OS host.
+                    The ALTUSER {{ tso_user }} UAUDIT command was not run
                 per_host: false
 
             - name: End play for this host
