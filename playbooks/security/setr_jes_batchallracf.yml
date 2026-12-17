@@ -61,7 +61,7 @@
           ansible.builtin.set_stats:
             data:
               set_command_message: >-
-                Event-Driven Ansible could not connect to z/OS host.
+                could not connect to z/OS host.
                 The SETROPTS JES(BATCHALLRACF) command was not run
             per_host: false
 
