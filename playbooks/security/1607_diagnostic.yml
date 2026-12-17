@@ -108,7 +108,7 @@
           - "SMF Record Type: {{ smf_record_type }}"
           - "Flood Time: {{ smf_flood_time }}"
           - "Hostname: {{ ansible_eda.events.c2p1607i.body.hostname }}"
-          - "D SMF Status: {{ 'Success' if smf_status is succeeded else 'Failed' }}"
+          - "D SMF Status: {{ 'Success' if (smf_status is succeeded and smf_status is not unreachable) else 'Failed' }}"
 
     ###########################################################################
     # Publish derived diagnostics for downstream workflow jobs

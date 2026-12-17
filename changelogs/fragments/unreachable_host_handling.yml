@@ -1,0 +1,3 @@
+bugfixes:
+  - Updated the *gather_password_policy_information* and *gather_listuser_information* playbooks so that an unreachable z/OS host no longer stops the play before the alert email is sent. The ``SETROPTS LIST`` and ``LU`` tasks now use ``ignore_unreachable``, and the alert email reports the fallback values.
+  - Updated the *1607_diagnostic*, *gather_listuser_information* and *gather_password_policy_information* playbooks so that the status line in the summary report shows ``Failed`` when the z/OS host is unreachable, instead of ``Success``.
