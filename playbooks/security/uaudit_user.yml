@@ -11,6 +11,10 @@
 # EDA event, using `ansible_eda.event.body.action_user` and
 # `ansible_eda.event.body.alert_message`.
 #
+# If the host cannot be reached, the playbook records a connection failure
+# message with `set_stats` and ends successfully for that host, so the workflow
+# can still send the email notification.
+#
 # If the target user is missing or resolves to `UNKNOWN`, the playbook does not
 # issue any RACF command. Instead, it logs a message and records a status value
 # for downstream notification processing.
@@ -73,6 +77,23 @@
             max_rc: 4
           register: altuser_result
           ignore_errors: true
+          ignore_unreachable: true
+
+        # Report a connection failure so the email notification can explain it,
+        # then skip the remaining tasks for this host.
+        - name: Action when the host is unreachable
+          when: altuser_result is unreachable
+          block:
+            - name: Set command message for email notice
+              ansible.builtin.set_stats:
+                data:
+                  set_command_message: >-
+                    Event-Driven Ansible could not connect to z/OS host;
+                    the ALTUSER {{ tso_user }} UAUDIT command was not run.
+                per_host: false
+
+            - name: End play for this host
+              ansible.builtin.meta: end_host
 
         # Submit command to display the user's attributes
         - name: Get user profile information
