@@ -6,6 +6,12 @@ plugins:
   callback: {}
   cliconf: {}
   connection: {}
+  eda_event_filter:
+    security_alerts:
+      description: Extract zSecure alert attributes from events.
+      name: security_alerts
+      version_added: null
+  eda_event_source: {}
   filter: {}
   httpapi: {}
   inventory: {}
@@ -16,4 +22,4 @@ plugins:
   strategy: {}
   test: {}
   vars: {}
-version: 1.0.0
+version: 1.2.0

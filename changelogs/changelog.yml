@@ -122,3 +122,73 @@ releases:
     - release_summary_v11.yml
     - security_alerts_event_filter.yml
     release_date: '2026-09-16'
+  1.2.0:
+    changes:
+      bugfixes:
+      - Renamed the 1107/1108 alert email template from *racf_1107_1108_alert.j2*
+        to *racf_1107_1108_alert.html.j2*.
+      - Updated the *1607_diagnostic*, *gather_listuser_information* and *gather_password_policy_information*
+        playbooks so that the status line in the summary report shows ``Failed`` when
+        the z/OS host is unreachable, instead of ``Success``.
+      - Updated the *1607_diagnostic*, *gather_listuser_information*, *gather_password_policy_information*
+        and *remove_uid_access* playbooks to read module output from ``stdout_lines``
+        instead of ``content``, to match the ibm.ibm_zos_core 2.1.0 output attributes.
+      - Updated the *gather_password_policy_information* and *gather_listuser_information*
+        playbooks so that an unreachable z/OS host no longer stops the play before
+        the alert email is sent. The ``SETROPTS LIST`` and ``LU`` tasks now use ``ignore_unreachable``,
+        and the alert email reports the fallback values.
+      - Updated the *quarantine_user*, *unquarantine_user*, *remove_uid_access*, *uaudit_user*
+        and *setr_jes_batchallracf* playbooks so that an unreachable z/OS host no
+        longer fails the job and the email notification is still sent.
+      - Updated the rulebooks for alerts 1101, 1103, 1107/1108, 1111, 1212, 1213 and
+        1607 to pass the Kafka CA certificate with the ``cafile`` option instead of
+        ``ssl_cafile``.
+      minor_changes:
+      - Added *uaudit_user* playbook for setting UAUDIT attribute on a user
+      - Added the *1109_investigate* playbook, which reads the user's RACF profile
+        with zos_user_info, reads the user's recent SMF type 80 command history with
+        a zSecure CARLa batch job submitted with zos_job_submit, and emails an approval
+        request to the security team.
+      - Added the *1109_notify_investigate* playbook, which emails the outcome (success,
+        partial, failed, denied or investigation failed) to the security team.
+      - Added the *1109_special_authority* rulebook, which launches the "EDA - Alert
+        1109 Response Workflow" in AAP when zSecure alert C2P1109I (SPECIAL authority
+        used by a non-SPECIAL user) is received.
+      - Added the *tso_cancel_user* and *racf_revoke* playbooks, which end the user's
+        TSO session and revoke the user after approval. *racf_revoke* checks the result
+        with zos_user_info.
+      - Raised the minimum version of the ibm.ibm_zos_core collection in collections/requirements.yml
+        from 1.13.1 to 2.1.0, because the 1109 playbooks use zos_user_info.
+      release_summary: 'Release Date: ''2026-12-18''
+
+
+        Release 1.2.0 of the ibm.ibm_eda_zos collection adds an automated response
+
+        workflow for zSecure alert C2P1109I (SPECIAL authority used by a non-SPECIAL
+
+        user). The new *1109_special_authority* rulebook launches an AAP workflow
+
+        that investigates the user with RACF profile and SMF type 80 history,
+
+        requests approval from the security team by email, and then ends the user''s
+
+        TSO session and revokes the user. The new *uaudit_user* playbook sets the
+
+        UAUDIT attribute on a user. Playbooks that gather information or change
+
+        users now handle an unreachable z/OS host, so the alert email is still sent
+
+        and the summary report shows ``Failed``. Rulebooks now use the Kafka
+
+        ``cafile`` option, and playbooks read module output from ``stdout_lines``.
+
+        This release requires ibm.ibm_zos_core 2.1.0 or later.
+
+        '
+    fragments:
+    - 1109_special_authority_workflow.yml
+    - core_update_changes.yml
+    - uaudit_playbook.yml
+    - unreachable_host_handling.yml
+    - v1.2_summary.yml
+    release_date: '2026-12-18'

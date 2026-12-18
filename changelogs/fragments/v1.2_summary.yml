@@ -1,0 +1,14 @@
+release_summary: |
+  Release Date: '2026-12-18'
+
+  Release 1.2.0 of the ibm.ibm_eda_zos collection adds an automated response
+  workflow for zSecure alert C2P1109I (SPECIAL authority used by a non-SPECIAL
+  user). The new *1109_special_authority* rulebook launches an AAP workflow
+  that investigates the user with RACF profile and SMF type 80 history,
+  requests approval from the security team by email, and then ends the user's
+  TSO session and revokes the user. The new *uaudit_user* playbook sets the
+  UAUDIT attribute on a user. Playbooks that gather information or change
+  users now handle an unreachable z/OS host, so the alert email is still sent
+  and the summary report shows ``Failed``. Rulebooks now use the Kafka
+  ``cafile`` option, and playbooks read module output from ``stdout_lines``.
+  This release requires ibm.ibm_zos_core 2.1.0 or later.
