@@ -43,7 +43,7 @@ Rulebook
            host: "{{ kafka_host }}"
            port: "{{ kafka_port }}"
            security_protocol: "{{ security_protocol }}"
-           ssl_cafile: "{{ cafile }}"
+           cafile: "{{ cafile }}"
            check_hostname: true
 
          filters:
@@ -98,7 +98,7 @@ Connects to a Kafka broker to consume both zSecure alert messages and z/OS WTO m
    :required: True
    :type: str
 
-**ssl_cafile**
+**cafile**
    Path to the CA certificate file used for SSL/TLS verification.
 
    :required: True (when using SSL)
