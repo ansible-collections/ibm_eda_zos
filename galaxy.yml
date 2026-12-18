@@ -5,7 +5,7 @@ namespace: "ibm"
 name: "ibm_eda_zos"
 
 # The collection version
-version: 1.1.0
+version: 1.2.0
 
 # Collection README file
 readme: README.md
@@ -29,7 +29,7 @@ tags: [ibm, z, zos, z_os, ibm_eda_zos, racf, security, eda, infrastructure]
 
 # Collections that this collection requires to be installed for it to be usable.
 dependencies:
-  "ibm.ibm_zos_core": ">=1.13.1"
+  "ibm.ibm_zos_core": ">=2.1.0"
   "community.general": ">12.0.0"
   "ansible.eda": ">=2.8.0"
 

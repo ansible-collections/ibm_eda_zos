@@ -226,7 +226,7 @@ The collection's cumulative release notes can be found in the
 [CHANGELOG.rst](https://github.com/ansible-collections/ibm_eda_zos/blob/staging-v1.1/CHANGELOG.rst)
 file.
 
-**Current Release:** Version 1.1.0
+**Current Release:** Version 1.2.0
 
 The collection provides core security monitoring capabilities for IBM Z systems
 with Event-Driven Ansible.
