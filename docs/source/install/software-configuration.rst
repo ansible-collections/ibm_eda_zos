@@ -280,7 +280,7 @@ Create a rulebook activation
    
    .. code-block:: yaml
 
-      ssl_cafile: <path-to-ca-cert-file>
+      cafile: <path-to-ca-cert-file>
       kafka_host: <your-kafka-broker>
       kafka_port: <your-kafka-ssl-port>
       kafka_topic: <your-kafka-topic>
@@ -290,7 +290,7 @@ Create a rulebook activation
    
    .. code-block:: yaml
 
-      ssl_cafile: /etc/pki/tls/certs/kafka-ca.crt
+      cafile: /etc/pki/tls/certs/kafka-ca.crt
       kafka_host: kafka.example.com
       kafka_port: 9093
       kafka_topic: zsecure-alerts

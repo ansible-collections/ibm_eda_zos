@@ -10,6 +10,10 @@
 # The playbook reads the alert text from an incoming Ansible EDA event using
 # `ansible_eda.event.body.alert_message`.
 #
+# If the host cannot be reached, the playbook records a connection failure
+# message with `set_stats` and ends successfully for that host, so the workflow
+# can still send the email notification.
+#
 # After issuing the SETROPTS command, the playbook runs `SETROPTS LIST` to
 # verify whether the JES-BATCHALLRACF option is active, displays the resulting
 # status, and records the command result using `set_stats` for downstream
@@ -46,6 +50,23 @@
         commands:
           - SETROPTS JES(BATCHALLRACF)
       register: setr_result
+      ignore_unreachable: true
+
+    # Report a connection failure so the email notification can explain it,
+    # then skip the remaining tasks for this host.
+    - name: Action when the host is unreachable
+      when: setr_result is unreachable
+      block:
+        - name: Set command message for email notice
+          ansible.builtin.set_stats:
+            data:
+              set_command_message: >-
+                could not connect to z/OS host.
+                The SETROPTS JES(BATCHALLRACF) command was not run
+            per_host: false
+
+        - name: End play for this host
+          ansible.builtin.meta: end_host
 
     # Submit command to list the RACF settings and verify if BATCHALLRACF is active
     - name: Issue SETR LIST command to check the status of JES-BATCHALLRACF

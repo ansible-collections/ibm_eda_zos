@@ -18,10 +18,12 @@ Synopsis
 
 Quarantine a RACF user by applying the CONTAIN attribute when a security alert is detected.
 
-This playbook is launched by an EDA rulebook when zSecure reports a security event requiring 
-immediate user containment on z/OS. The playbook issues the RACF ALTUSER command to apply the 
-CONTAIN attribute to the affected user, verifies the change by listing the user's attributes, 
-and sets status information for downstream notification processes.
+This playbook is launched by an EDA rulebook when zSecure reports a security event requiring
+immediate user containment on z/OS. The playbook issues the RACF ALTUSER command to apply the
+CONTAIN attribute to the affected user, verifies the change by listing the user's attributes,
+and sets status information for downstream notification processes. If the z/OS host cannot be
+reached, the playbook records a connection failure message and ends successfully for that host
+so that the workflow can still send the notification.
 
 
 Variables
@@ -63,31 +65,40 @@ system_environment
 Process walkthrough
 -------------------
 
-The playbook runs in two phases based on whether a valid user ID is provided.
+The playbook runs in three phases. It first displays the alert message to the AAP job output,
+and then proceeds based on whether a valid user ID is provided.
 
 Phase 1: Validate the target user
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The playbook checks if the ``target_user`` variable contains a valid RACF user ID. If the value 
-is 'UNKNOWN', the playbook logs a message indicating it cannot proceed and sets a status message 
+The playbook checks if the ``target_user`` variable contains a valid RACF user ID. If the value
+is 'UNKNOWN', the playbook logs a message indicating it cannot proceed and sets a status message
 for notification purposes. The playbook then skips the quarantine actions.
 
-Phase 2: Execute quarantine and verify (valid user only)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Phase 2: Apply the CONTAIN attribute (valid user only)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-When a valid user ID is provided, the playbook:
+When a valid user ID is provided, the playbook issues the ALTUSER command to apply the CONTAIN
+attribute to the user. The command is executed with a maximum return code of 4 to allow for
+informational messages while still treating the operation as successful.
 
-1. Issues the ALTUSER command to apply the CONTAIN attribute to the user. The command is executed 
-   with a maximum return code of 4 to allow for informational messages while still treating the 
-   operation as successful.
+If the z/OS host cannot be reached, the playbook uses ``set_stats`` to record a message stating
+that it could not connect to the host and that the ALTUSER command was not run. The playbook
+then ends for that host, without failing, so that the workflow can still send the notification.
+Phase 3 is not run in this case.
 
-2. Verifies the quarantine by issuing the LISTUSER command for the affected user. The output 
+Phase 3: Verify and report the change (valid user only)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When the host is reachable, the playbook does the following:
+
+1. Verifies the quarantine by issuing the LISTUSER command for the affected user. The output
    displays the user's current RACF attributes, confirming whether the CONTAIN attribute was applied.
 
-3. Sets status information using ``set_stats`` to record whether the ALTUSER command succeeded or 
+2. Sets status information using ``set_stats`` to record whether the ALTUSER command succeeded or
    failed. This status message is available to downstream processes, such as email notification playbooks.
 
-4. Logs the result to the AAP job output, showing whether the quarantine command was successful.
+3. Logs the result to the AAP job output, showing whether the quarantine command was successful.
 
 
 Output
@@ -95,8 +106,10 @@ Output
 
 The playbook produces two outputs:
 
-* A status message set through ``set_stats`` that indicates whether the ALTUSER command was executed 
-  successfully or failed. This message is available to subsequent playbooks or notification workflows.
+* A status message set through ``set_stats`` that indicates whether the ALTUSER command was executed
+  successfully, failed, was not run because the target user was 'UNKNOWN', or was not run because the
+  z/OS host could not be reached. This message is available to subsequent playbooks or notification
+  workflows.
 
 * A run summary in the AAP job output showing the alert message, target user, RACF command results, 
   and the user's attributes after the quarantine attempt.
@@ -117,8 +130,10 @@ Notes
 
 * The playbook executes on the host specified by the ``target_hosts`` variable, which should be 
   defined in the AAP inventory used by the job template.
-* The ALTUSER command accepts return codes up to 4 as successful, allowing for informational messages 
+* The ALTUSER command accepts return codes up to 4 as successful, allowing for informational messages
   while still applying the CONTAIN attribute.
+* If the host is unreachable, the playbook ends successfully for that host rather than failing the
+  job, so that downstream notification jobs still run.
 * The ``set_stats`` data is available to subsequent playbooks in the same workflow, enabling 
   notification playbooks to include the quarantine status in alert emails.
 * All output is written to the AAP job log. Restrict access to job logs if your security policy 

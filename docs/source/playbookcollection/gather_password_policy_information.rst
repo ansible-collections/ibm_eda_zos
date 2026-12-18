@@ -107,10 +107,11 @@ does not match, the playbook stops with a clear failure message.
 Phase 2: Gather the current password policy
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The playbook connects to the z/OS host identified in the event and runs SETROPTS LIST to retrieve 
-the current RACF system options. The output is parsed to extract the configured invalid password 
-attempt threshold. If the command fails or the threshold cannot be parsed, the playbook substitutes 
-fallback values so the workflow can continue.
+The playbook connects to the z/OS host identified in the event and runs SETROPTS LIST to retrieve
+the current RACF system options. The output is parsed to extract the configured invalid password
+attempt threshold. If the command fails, the z/OS host cannot be reached, or the threshold cannot
+be parsed, the playbook substitutes fallback values (for example, "Unknown (SETROPTS command failed)")
+so the workflow can continue.
 
 Phase 3: Build the notification
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -136,8 +137,9 @@ The playbook produces two outputs:
 * An HTML email delivered to the configured security recipients, contain the alert details, 
   the ICH408I logon denial text, and the current password threshold.
 
-* A summary report in the AAP job log showing the alert code, user ID, hostname, parsed password 
-  threshold, status of the SETROPTS query, and status of the email delivery.
+* A summary report in the AAP job log showing the alert code, user ID, hostname, parsed password
+  threshold, status of the SETROPTS query, and status of the email delivery. The SETROPTS query
+  status is reported as Failed if the command failed or the z/OS host could not be reached.
 
 
 Prerequisites
@@ -153,10 +155,13 @@ Prerequisites
 Notes
 -----
 
-* The playbook executes on the ``zos_target`` inventory host, defined in the AAP inventory used 
+* The playbook executes on the ``target_hosts`` inventory host, defined in the AAP inventory used 
   by the job template.
 * The playbook depends on both events.a and events.b being present in the launch payload. It cannot 
   be run standalone with manual variables unless the same structure is supplied.
+* If the z/OS host is unreachable, the playbook does not fail. It continues, sends the notification
+  with the alert details from the events and a password threshold of "Unknown (SETROPTS command
+  failed)", and reports the SETROPTS query as Failed in the summary report.
 * Email sending is delegated to localhost, so the SMTP connection originates from the AAP controller.
 * HTML email requires the recipient mail client to render HTML. Provide a plain text fallback in 
   the template if your environment requires it.
