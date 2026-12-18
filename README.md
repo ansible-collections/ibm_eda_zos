@@ -59,12 +59,12 @@ SMTP settings, and z/OS environment. These should be configured in your
 Rulebook Activation or Job Template extra variables:
 
 ```yaml
-# Kafka Configuration for Rulebook Activation 
+# Kafka Configuration for Rulebook Activation
 kafka_topic: "zsecure-alerts"
 kafka_host: "kafka.example.com"
 kafka_port: 9093
 security_protocol: "SSL"
-ssl_cafile: "/path/to/ca-cert.pem"
+cafile: "/path/to/ca-cert.pem"
 
 # Email Configuration for Job Templates
 security_alert_recipients:
