@@ -21,9 +21,11 @@ has been resolved.
 
 This playbook is typically launched manually or by an EDA rulebook after a security incident has 
 been investigated and resolved. The playbook issues the RACF ALTUSER command to remove the CONTAIN 
-attribute and resume normal access for a previously quarantined user. The playbook verifies the 
-change by listing the user's attributes and sets status information for downstream notification 
-processes.
+attribute and resume normal access for a previously quarantined user. The playbook verifies the
+change by listing the user's attributes and sets status information for downstream notification
+processes. If the z/OS host cannot be reached, the playbook records a connection failure message
+and ends successfully for that host so that the workflow can still send the notification.
+
 
 Variables
 ---------
@@ -59,7 +61,7 @@ system_environment
 Process walkthrough
 -------------------
 
-The playbook runs in two phases based on whether a valid user ID is provided.
+The playbook runs in three phases based on whether a valid user ID is provided.
 
 Phase 1: Validate the target user
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -68,23 +70,32 @@ The playbook checks if the ``target_user`` variable contains a valid RACF user I
 is 'UNKNOWN', the playbook logs a message indicating it cannot proceed and sets a status message 
 for notification purposes. The playbook then skips the unquarantine actions.
 
-Phase 2: Execute unquarantine and verify (valid user only)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Phase 2: Remove the CONTAIN attribute (valid user only)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-When a valid user ID is provided, the playbook does the following:
+When a valid user ID is provided, the playbook issues the ALTUSER command to remove the CONTAIN
+attribute and resume the user's access. The command uses both NOCONTAIN (to remove the containment)
+and RESUME (to restore access) parameters. The command is executed with a maximum return code of 0,
+requiring complete success.
 
-1. Issues the ALTUSER command to remove the CONTAIN attribute and resume the user's access. The 
-   command uses both NOCONTAIN (to remove the containment) and RESUME (to restore access) parameters. 
-   The command is executed with a maximum return code of 0, requiring complete success.
+If the z/OS host cannot be reached, the playbook uses ``set_stats`` to record a message stating
+that it could not connect to the host and that the ALTUSER command was not run. The playbook
+then ends for that host, without failing, so that the workflow can still send the notification.
+Phase 3 is not run in this case.
 
-2. Verifies the unquarantine by issuing the LISTUSER command for the affected user. The output 
-   displays the user's current RACF attributes, confirming whether the CONTAIN attribute was removed 
+Phase 3: Verify and report the change (valid user only)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When the host is reachable, the playbook does the following:
+
+1. Verifies the unquarantine by issuing the LISTUSER command for the affected user. The output
+   displays the user's current RACF attributes, confirming whether the CONTAIN attribute was removed
    and access was restored.
 
-3. Sets status information using ``set_stats`` to record whether the ALTUSER command succeeded or 
+2. Sets status information using ``set_stats`` to record whether the ALTUSER command succeeded or
    failed. This status message is available to downstream processes, such as email notification playbooks.
 
-4. Logs the result to the AAP job output, showing whether the unquarantine command was successful.
+3. Logs the result to the AAP job output, showing whether the unquarantine command was successful.
 
 
 Output
@@ -92,8 +103,10 @@ Output
 
 The playbook produces two outputs:
 
-* A status message set via ``set_stats`` that indicates whether the ALTUSER command was executed 
-  successfully or failed. This message is available to subsequent playbooks or notification workflows.
+* A status message set via ``set_stats`` that indicates whether the ALTUSER command was executed
+  successfully, failed, was not run because the target user was 'UNKNOWN', or was not run because the
+  z/OS host could not be reached. This message is available to subsequent playbooks or notification
+  workflows.
 
 * A run summary in the AAP job output showing the target user, RACF command results, and the user's 
   attributes after the unquarantine attempt.
@@ -117,8 +130,10 @@ Notes
 
 * The playbook executes on the host specified by the ``target_hosts`` variable, which should be 
   defined in the AAP inventory used by the job template.
-* The ALTUSER command requires return code 0 for success, which is stricter than the 
+* The ALTUSER command requires return code 0 for success, which is stricter than the
   :ref:`quarantine_user` playbook that accepts return codes up to 4.
+* If the host is unreachable, the playbook ends successfully for that host rather than failing the
+  job, so that downstream notification jobs still run.
 * The NOCONTAIN parameter removes the containment restriction, while RESUME restores the user's 
   ability to log on and access resources.
 * This playbook is the counterpart to :ref:`quarantine_user` and should only be executed after 

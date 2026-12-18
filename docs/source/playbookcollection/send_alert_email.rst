@@ -155,7 +155,7 @@ Prerequisites
 * The SMTP server must be reachable from the AAP controller.
 * The configured email recipients must be valid mailboxes.
 * If this playbook is part of a workflow, preceding playbooks should use ``set_stats`` to provide 
-  the ``command_message`` variable.
+  the ``set_command_message`` variable.
 
 
 Notes
@@ -167,7 +167,7 @@ Notes
   appropriate formatting for your environment.
 * All event variables default to 'N/A' if not provided, ensuring the playbook can run even with 
   incomplete event data.
-* The ``command_message`` variable captures status from preceding playbooks in a workflow, allowing 
+* The ``set_command_message`` variable captures status from preceding playbooks in a workflow, allowing 
   a single email to report both the alert and the remediation outcome.
 * All output is written to the AAP job log. Restrict access to job logs if your security policy 
   requires it.

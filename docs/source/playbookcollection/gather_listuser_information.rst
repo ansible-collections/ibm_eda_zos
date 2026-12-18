@@ -98,10 +98,11 @@ The playbook runs in three phases.
 Phase 1: Gather RACF user context
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The playbook connects to the z/OS host identified in the event and runs the LISTUSER command 
-for the affected RACF user. The output is captured and parsed to extract the user ID, owner, 
-creation date, default group, and attributes. If the command fails or the user is not found, 
-the playbook substitutes fallback values so the workflow can continue.
+The playbook connects to the z/OS host identified in the event and runs the LISTUSER command
+for the affected RACF user. The output is captured and parsed to extract the user ID, owner,
+creation date, default group, and attributes. If the command fails, the user is not found, or
+the z/OS host cannot be reached, the playbook substitutes fallback values (``UNKNOWN``) so the
+workflow can continue.
 
 Phase 2: Build the notification
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -127,8 +128,9 @@ The playbook produces two outputs:
 * An HTML email delivered to the configured security recipients, contains the alert details 
   and the gathered RACF user context.
 
-* A run summary in the AAP job output showing the alert code, target user, hostname, status 
-  of the RACF query, and status of the email delivery.
+* A run summary in the AAP job output showing the alert code, target user, hostname, status
+  of the RACF query, and status of the email delivery. The RACF query status is reported as
+  Failed if the command failed or the z/OS host could not be reached.
 
 
 Prerequisites
@@ -144,8 +146,11 @@ Prerequisites
 Notes
 -----
 
-* The playbook executes on the ``zos_target`` inventory host, defined in the AAP inventory 
+* The playbook executes on the ``target_hosts`` inventory host, defined in the AAP inventory 
   used by the job template.
+* If the z/OS host is unreachable, the playbook does not fail. It continues, sends the notification
+  with the alert details from the event and ``UNKNOWN`` for the RACF user context, and reports the
+  RACF query as Failed in the run summary.
 * Email sending is delegated to localhost, so the SMTP connection originates from the AAP controller.
 * HTML email requires the recipient mail client to render HTML. Provide a plain text fallback 
   in the template if your environment requires it.

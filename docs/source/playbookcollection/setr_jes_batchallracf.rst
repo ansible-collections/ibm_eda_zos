@@ -21,8 +21,10 @@ Enable RACF authentication for all batch jobs by activating the JES BATCHALLRACF
 This playbook is launched by an EDA rulebook when zSecure reports a security event indicating that 
 batch jobs are being submitted without proper RACF authentication. The playbook issues the SETROPTS 
 command to activate the JES BATCHALLRACF option, which requires all batch jobs to include a valid 
-user ID and password on the JOB statement. The playbook verifies the change by listing the current 
-RACF options and sets status information for downstream notification processes.
+user ID and password on the JOB statement. The playbook verifies the change by listing the current
+RACF options and sets status information for downstream notification processes. If the z/OS host
+cannot be reached, the playbook records a connection failure message and ends successfully for that
+host so that the workflow can still send the notification.
 
 
 Variables
@@ -71,15 +73,20 @@ context for why the SETROPTS command is being executed.
 Phase 2: Activate JES BATCHALLRACF
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The playbook issues the ``SETROPTS JES(BATCHALLRACF)`` command to activate the BATCHALLRACF option. 
-When active, this option requires JES to verify that every batch job includes a valid RACF user ID 
-and password on the JOB statement. Jobs submitted without proper credentials will be rejected. The 
+The playbook issues the ``SETROPTS JES(BATCHALLRACF)`` command to activate the BATCHALLRACF option.
+When active, this option requires JES to verify that every batch job includes a valid RACF user ID
+and password on the JOB statement. Jobs submitted without proper credentials will be rejected. The
 command result is captured for status reporting.
+
+If the z/OS host cannot be reached, the playbook uses ``set_stats`` to record a message stating
+that it could not connect to the host and that the SETROPTS command was not run. The playbook
+then ends for that host, without failing, so that the workflow can still send the notification.
+Phase 3 is not run in this case.
 
 Phase 3: Verify and report the change
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The playbook:
+When the host is reachable, the playbook does the following:
 
 1. Queries the current RACF options by issuing the SETROPTS LIST command. This displays all active 
    RACF options, including the JES-BATCHALLRACF setting.
@@ -99,8 +106,9 @@ Output
 
 The playbook produces two outputs:
 
-* A status message set through ``set_stats`` that indicates whether the SETROPTS command was executed 
-  successfully or failed. This message is available to subsequent playbooks or notification workflows.
+* A status message set through ``set_stats`` that indicates whether the SETROPTS command was executed
+  successfully, failed, or was not run because the z/OS host could not be reached. This message is
+  available to subsequent playbooks or notification workflows.
 
 * A run summary in the AAP job output showing the alert message, the SETROPTS command result, and 
   the verified status of the JES-BATCHALLRACF option (active or inactive).
@@ -120,8 +128,10 @@ Notes
 
 * The playbook executes on the host specified by the ``target_hosts`` variable, which should be 
   defined in the AAP inventory used by the job template.
-* The SETROPTS command with return code 0 indicates success. Higher return codes indicate warnings 
+* The SETROPTS command with return code 0 indicates success. Higher return codes indicate warnings
   or errors.
+* If the host is unreachable, the playbook ends successfully for that host rather than failing the
+  job, so that downstream notification jobs still run.
 * The JES-BATCHALLRACF option is a system-wide setting that affects all batch job submissions on 
   the z/OS system.
 * When BATCHALLRACF is active, batch jobs must include both USER= and PASSWORD= parameters on the 
@@ -137,10 +147,10 @@ Notes
 See also
 --------
 
-* The :ref:`1101_logon_by_unknown_user` rulebook launch this playbook when batch security violations are detected.
+* The :ref:`1101_logon_by_unknown_user` rulebook launches this playbook when batch security violations are detected.
 * To issue RACF commands, see the `ibm.ibm_zos_core.zos_tso_command <https://ibm.github.io/z_ansible_collections_doc/ibm_zos_core/docs/source/modules/zos_tso_command.html>`_ module.
 * RACF documentation for `SETROPTS JES(BATCHALLRACF)`_ command.
-* Email notification playbooks that consume the `set_stats` data from this playbook.
+* Email notification playbooks that consume the ``set_stats`` data from this playbook.
 
 
 
